@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Scene Editor</title>
+<link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+
+<!-- ── Left panel ──────────────────────────────────────────────────── -->
+<div id="panel">
+
+  <div id="sel-header"><span style="color:#555">Nothing selected</span></div>
+
+  <section>
+    <h3>Add Object</h3>
+    <label>Shape</label>
+    <div class="shape-grid">
+      <div class="shape-btn active" data-shape="cube"       onclick="pickShape(this)"><span class="shape-icon">⬛</span>Cube</div>
+      <div class="shape-btn"        data-shape="sphere"     onclick="pickShape(this)"><span class="shape-icon">🔵</span>Sphere</div>
+      <div class="shape-btn"        data-shape="cylinder"   onclick="pickShape(this)"><span class="shape-icon">🥫</span>Cylinder</div>
+      <div class="shape-btn"        data-shape="cone"       onclick="pickShape(this)"><span class="shape-icon">🔺</span>Cone</div>
+      <div class="shape-btn"        data-shape="torus"      onclick="pickShape(this)"><span class="shape-icon">🍩</span>Torus</div>
+      <div class="shape-btn"        data-shape="star"       onclick="pickShape(this)"><span class="shape-icon">⭐</span>Star</div>
+      <div class="shape-btn"        data-shape="triangle"   onclick="pickShape(this)"><span class="shape-icon">🔻</span>Prism</div>
+      <div class="shape-btn"        data-shape="circle"     onclick="pickShape(this)"><span class="shape-icon">⭕</span>Circle</div>
+      <div class="shape-btn"        data-shape="quadsphere" onclick="pickShape(this)"><span class="shape-icon">🌐</span>QuadSph</div>
+      <div class="shape-btn"        data-shape="glb"        onclick="pickShape(this)"><span class="shape-icon">📦</span>GLB</div>
+    </div>
+    <div id="glb-row" style="display:none">
+      <label>GLB File (models/...)</label>
+      <input type="text" id="i-file" value="models/cube.glb" placeholder="models/cube.glb">
+    </div>
+    <label>Name</label>
+    <input type="text" id="i-name" value="Cube" placeholder="Cube">
+    <label>Color</label>
+    <input type="color" id="i-color" value="#4488ff">
+    <label>Size (W × H × D)</label>
+    <div class="row2">
+      <div><label>W</label><input type="number" id="i-sx" value="1" step="0.1" min="0.01"></div>
+      <div><label>H</label><input type="number" id="i-sy" value="1" step="0.1" min="0.01"></div>
+      <div><label>D</label><input type="number" id="i-sz" value="1" step="0.1" min="0.01"></div>
+    </div>
+    <button class="btn-add" onclick="addObject()">+ Add Object</button>
+  </section>
+
+  <section style="flex:1">
+    <h3>Objects (<span id="count">0</span>)</h3>
+    <div id="obj-list"></div>
+  </section>
+
+  <section>
+    <div id="transform">
+      <h3>Selected: <span id="sel-name" style="color:#fff"></span></h3>
+      <label>Color</label>
+      <input type="color" id="t-color" oninput="applyColor()">
+      <label>Position</label>
+      <div class="row2">
+        <div><label>X</label><input type="number" id="t-x" step="0.5" oninput="applyTransform()"></div>
+        <div><label>Y</label><input type="number" id="t-y" step="0.5" oninput="applyTransform()"></div>
+        <div><label>Z</label><input type="number" id="t-z" step="0.5" oninput="applyTransform()"></div>
+      </div>
+      <label>Rotation (°)</label>
+      <div class="row2">
+        <div><label>RX</label><input type="number" id="t-rx" step="5" oninput="applyTransform()"></div>
+        <div><label>RY</label><input type="number" id="t-ry" step="5" oninput="applyTransform()"></div>
+        <div><label>RZ</label><input type="number" id="t-rz" step="5" oninput="applyTransform()"></div>
+      </div>
+      <label>Size (W × H × D)</label>
+      <div class="row2">
+        <div><label>W</label><input type="number" id="t-sx" step="0.1" min="0.01" oninput="applyTransform()"></div>
+        <div><label>H</label><input type="number" id="t-sy" step="0.1" min="0.01" oninput="applyTransform()"></div>
+        <div><label>D</label><input type="number" id="t-sz" step="0.1" min="0.01" oninput="applyTransform()"></div>
+      </div>
+      <button class="btn-del" onclick="deleteSelected()">🗑 Delete</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- ── Canvas ──────────────────────────────────────────────────────── -->
+<canvas id="c"></canvas>
+
+<!-- ── Right panel ─────────────────────────────────────────────────── -->
+<div id="right-panel">
+
+  <section>
+    <h3>Lighting</h3>
+    <div class="light-row">
+      <div class="light-btn active" data-lm="flat"     onclick="setLightMode(this)">☀️<br>Flat</div>
+      <div class="light-btn"        data-lm="outdoor"  onclick="setLightMode(this)">🌤<br>Outdoor</div>
+      <div class="light-btn"        data-lm="indoor"   onclick="setLightMode(this)">💡<br>Indoor</div>
+      <div class="light-btn"        data-lm="dramatic" onclick="setLightMode(this)">🌑<br>Dramatic</div>
+    </div>
+  </section>
+
+  <section>
+    <h3>View</h3>
+    <div class="snap-row">
+      <span style="color:#aaa;font-size:11px">Snap</span>
+      <div class="snap-toggle on" id="snap-btn" onclick="toggleSnap(this)">0.5 grid ON</div>
+    </div>
+    <div class="snap-row" style="margin-top:4px">
+      <span style="color:#aaa;font-size:11px">Names</span>
+      <div class="snap-toggle on" id="names-btn" onclick="toggleNames(this)">Show Names</div>
+    </div>
+  </section>
+
+  <section>
+    <h3>Export</h3>
+    <button class="btn-copy" onclick="copyCode()">⌨ C — Copy SCENE</button>
+  </section>
+
+</div>
+
+<!-- ── Axis gizmo ────────────────────────────────────────────────────── -->
+<canvas id="gizmo" width="90" height="90"></canvas>
+
+<!-- ── HUD ─────────────────────────────────────────────────────────── -->
+<div id="hint"></div>
+<div id="copy-toast">✓ Copied!</div>
+<div id="sel-box"></div>
+
+<!-- ── Rename popup ─────────────────────────────────────────────────── -->
+<div id="rename-popup">
+  <label>Name</label>
+  <input type="text" id="rename-input" onkeydown="handleRenameKey(event)">
+</div>
+
+<!-- ── Shift+A add menu ─────────────────────────────────────────────── -->
+<div class="ctx-menu" id="add-menu">
+  <h4>Add  (Shift+A)</h4>
+  <div class="ctx-item" onclick="menuAdd('cube')">       <span class="ci-icon">⬛</span>Cube       </div>
+  <div class="ctx-item" onclick="menuAdd('sphere')">     <span class="ci-icon">🔵</span>Sphere     </div>
+  <div class="ctx-item" onclick="menuAdd('cylinder')">   <span class="ci-icon">🥫</span>Cylinder   </div>
+  <div class="ctx-item" onclick="menuAdd('cone')">       <span class="ci-icon">🔺</span>Cone       </div>
+  <div class="ctx-item" onclick="menuAdd('torus')">      <span class="ci-icon">🍩</span>Torus      </div>
+  <div class="ctx-item" onclick="menuAdd('star')">       <span class="ci-icon">⭐</span>Star       </div>
+  <div class="ctx-item" onclick="menuAdd('triangle')">   <span class="ci-icon">🔻</span>Prism      </div>
+  <div class="ctx-item" onclick="menuAdd('circle')">     <span class="ci-icon">⭕</span>Circle     </div>
+  <div class="ctx-item" onclick="menuAdd('quadsphere')"> <span class="ci-icon">🌐</span>QuadSphere </div>
+  <div class="ctx-item" onclick="menuAdd('glb')">        <span class="ci-icon">📦</span>GLB Model  </div>
+</div>
+
+<!-- ── Delete confirm ───────────────────────────────────────────────── -->
+<div id="del-confirm">
+  <div>Delete <span class="dc-name" id="del-name"></span>?</div>
+  <div class="dc-keys">D / Enter = confirm &nbsp;&nbsp; Esc = cancel</div>
+</div>
+
+<!-- ── Ctrl+E command list ──────────────────────────────────────────── -->
+<div id="cmd-list" onclick="this.classList.remove('show')">
+  <div class="cmd-box" onclick="event.stopPropagation()">
+    <h2>Keyboard Shortcuts</h2>
+    <div class="cmd-grid">
+      <div class="cmd-row"><span class="cmd-key">G</span><span class="cmd-desc">Grab / move selected</span></div>
+      <div class="cmd-row"><span class="cmd-key">S</span><span class="cmd-desc">Scale selected</span></div>
+      <div class="cmd-row"><span class="cmd-key">X / Y / Z</span><span class="cmd-desc">Lock axis (in G or S mode)</span></div>
+      <div class="cmd-row"><span class="cmd-key">Enter / LMB</span><span class="cmd-desc">Confirm grab / scale</span></div>
+      <div class="cmd-row"><span class="cmd-key">Esc</span><span class="cmd-desc">Cancel / deselect</span></div>
+      <div class="cmd-row"><span class="cmd-key">Shift+A</span><span class="cmd-desc">Add object menu</span></div>
+      <div class="cmd-row"><span class="cmd-key">X</span><span class="cmd-desc">Delete (with confirm)</span></div>
+      <div class="cmd-row"><span class="cmd-key">Delete</span><span class="cmd-desc">Delete instantly</span></div>
+      <div class="cmd-row"><span class="cmd-key">F2</span><span class="cmd-desc">Rename selected</span></div>
+      <div class="cmd-row"><span class="cmd-key">Ctrl+D</span><span class="cmd-desc">Duplicate selected</span></div>
+      <div class="cmd-row"><span class="cmd-key">C</span><span class="cmd-desc">Copy SCENE code</span></div>
+      <div class="cmd-row"><span class="cmd-key">N</span><span class="cmd-desc">Toggle left panel</span></div>
+      <div class="cmd-row"><span class="cmd-key">M</span><span class="cmd-desc">Toggle right panel</span></div>
+      <div class="cmd-row"><span class="cmd-key">Shift+drag</span><span class="cmd-desc">Box select (add)</span></div>
+      <div class="cmd-row"><span class="cmd-key">Ctrl+drag</span><span class="cmd-desc">Box deselect</span></div>
+      <div class="cmd-row"><span class="cmd-key">Middle drag</span><span class="cmd-desc">Orbit camera</span></div>
+      <div class="cmd-row"><span class="cmd-key">Shift+Middle</span><span class="cmd-desc">Pan camera</span></div>
+      <div class="cmd-row"><span class="cmd-key">Scroll</span><span class="cmd-desc">Zoom in / out</span></div>
+      <div class="cmd-row"><span class="cmd-key">Ctrl+E</span><span class="cmd-desc">This help overlay</span></div>
+    </div>
+    <div class="cmd-close" onclick="document.getElementById('cmd-list').classList.remove('show')">Click anywhere to close</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/globals.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/input.js"></script>
+</body>
+</html>
